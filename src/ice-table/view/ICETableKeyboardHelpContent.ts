@@ -16,7 +16,10 @@ import {
 export class ICETableKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
   public constructor() {
     super(
-      [new SpinnerControlsKeyboardHelpSection(), new TimeControlsKeyboardHelpSection()],
+      [
+        new SpinnerControlsKeyboardHelpSection({ includeSmallerStepsRow: false, includeLargerStepsRow: true }),
+        new TimeControlsKeyboardHelpSection(),
+      ],
       [new ComboBoxKeyboardHelpSection(), new BasicActionsKeyboardHelpSection()],
     );
   }

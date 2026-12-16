@@ -59,9 +59,11 @@ export class StartingConcentrationsNode extends VBox {
 
   public override dispose(): void {
     this.model.initialConcentrationsRebuiltEmitter.removeListener(this.rebuild);
+    disposeChildren(this);
     for (const title of this.titles) {
       title.dispose();
     }
+    this.titles = [];
     super.dispose();
   }
 }

@@ -155,9 +155,11 @@ export class StressControlsNode extends VBox {
 
   public override dispose(): void {
     this.model.mixture.reactionProperty.unlink(this.rebuild);
+    disposeChildren(this);
     for (const item of this.owned) {
       item.dispose();
     }
+    this.owned = [];
     super.dispose();
   }
 }

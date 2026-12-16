@@ -300,8 +300,11 @@ export class TimeChartNode extends Node {
     for (const plot of this.plots) {
       plot.dispose();
     }
+    this.plots = [];
     this.chartCanvas?.dispose();
     this.chartCanvas = null;
+    disposeChildren(this);
+    this.chartTransform.dispose();
     super.dispose();
   }
 

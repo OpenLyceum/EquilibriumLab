@@ -15,10 +15,12 @@
  * mixture, to string Properties or to profile colours.
  */
 
-import { Property } from "scenerystack/axon";
+import { BooleanProperty, Property } from "scenerystack/axon";
 import { Range } from "scenerystack/dot";
 import { RichText } from "scenerystack/scenery";
 import type { KeypadDialog } from "scenerystack/sim";
+import { ApproachModel } from "../src/approach/model/ApproachModel.js";
+import { StartingConcentrationsNode } from "../src/approach/view/StartingConcentrationsNode.js";
 import { EquilibriumForm } from "../src/common/model/EquilibriumForm.js";
 import { ParticleSystem } from "../src/common/model/ParticleSystem.js";
 import { ReactionMixture } from "../src/common/model/ReactionMixture.js";
@@ -30,12 +32,14 @@ import { MixtureReadoutsNode } from "../src/common/view/MixtureReadoutsNode.js";
 import { ParticleBoxNode } from "../src/common/view/ParticleBoxNode.js";
 import { QKGaugeNode } from "../src/common/view/QKGaugeNode.js";
 import { ReactionEquationNode } from "../src/common/view/ReactionEquationNode.js";
+import { TimeChartNode } from "../src/common/view/TimeChartNode.js";
 import EquilibriumLabColors from "../src/EquilibriumLabColors.js";
 import { ICETableModel } from "../src/ice-table/model/ICETableModel.js";
 import { ICEFeedbackNode } from "../src/ice-table/view/ICEFeedbackNode.js";
 import { ICETableNode } from "../src/ice-table/view/ICETableNode.js";
 import { NumberEntryNode } from "../src/ice-table/view/NumberEntryNode.js";
 import { LeChatelierModel } from "../src/le-chatelier/model/LeChatelierModel.js";
+import { StressControlsNode } from "../src/le-chatelier/view/StressControlsNode.js";
 import { StressExplanationNode } from "../src/le-chatelier/view/StressExplanationNode.js";
 import { VantHoffModel } from "../src/vant-hoff/model/VantHoffModel.js";
 import { VantHoffResultsNode } from "../src/vant-hoff/view/VantHoffResultsNode.js";
@@ -44,9 +48,15 @@ import { describeDisposalLeaks } from "./helpers/memoryLeak.js";
 const mixture = () => new ReactionMixture(getReaction("dinitrogenTetroxide"));
 
 /** Outlive view cases so a missed unlink against the model fails collection. */
+const approachModel = new ApproachModel();
 const iceTableModel = new ICETableModel();
 const leChatelierModel = new LeChatelierModel();
+const stressEnabledProperty = new BooleanProperty(true);
 const vantHoffModel = new VantHoffModel();
+const chartRecord = new TimeRecord(2);
+const chartTitleProperty = new Property("Concentration");
+const chartXAxisProperty = new Property("Time (s)");
+const chartYAxisProperty = new Property("Concentration (M)");
 const numberEntryValueProperty = new Property<number | null>(null);
 const numberEntryNameProperty = new Property("x");
 /** Keypad is only opened on press; dispose never touches it. */
@@ -90,6 +100,31 @@ describeDisposalLeaks([
     name: "StressExplanationNode",
     create: () => new StressExplanationNode(leChatelierModel, 280),
     keepAlive: () => [leChatelierModel],
+  },
+  {
+    name: "StartingConcentrationsNode",
+    create: () => new StartingConcentrationsNode(approachModel, 280),
+    keepAlive: () => [approachModel],
+  },
+  {
+    name: "StressControlsNode",
+    create: () => new StressControlsNode(leChatelierModel, stressEnabledProperty, 280, () => undefined),
+    keepAlive: () => [leChatelierModel, stressEnabledProperty],
+  },
+  {
+    name: "TimeChartNode",
+    create: () =>
+      new TimeChartNode(
+        chartRecord,
+        [
+          { color: EquilibriumLabColors.accentColorProperty, label: "[N<sub>2</sub>O<sub>4</sub>]" },
+          { color: EquilibriumLabColors.markerColorProperty, label: "[NO<sub>2</sub>]" },
+        ],
+        { title: chartTitleProperty, xAxis: chartXAxisProperty, yAxis: chartYAxisProperty },
+        320,
+        180,
+      ),
+    keepAlive: () => [chartRecord, chartTitleProperty, chartXAxisProperty, chartYAxisProperty],
   },
   {
     name: "VantHoffResultsNode",

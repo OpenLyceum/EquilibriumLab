@@ -63,9 +63,7 @@
     "totalPressurePattern": "P<sub>total</sub> = {{value}} bar",
     "excessPattern": "[{{formula}}] = {{value}} M (gran exceso)",
     "molarPattern": "{{value}} M",
-    "molesPattern": "{{value}} mol",
     "kelvinPattern": "{{value}} K",
-    "litersPattern": "{{value}} L",
     "concentrationChart": {
       "title": "Concentración",
       "xAxis": "Tiempo (s)",
@@ -102,8 +100,7 @@
     "randomMixture": "Mezcla aleatoria",
     "genericHeading": "Reacción genérica",
     "equilibriumConstant": "K a 298 K",
-    "forwardRateConstant": "Constante de velocidad directa",
-    "forwardRateConstantPattern": "{{value}}"
+    "forwardRateConstant": "Constante de velocidad directa"
   },
   "iceTable": {
     "problemHeading": "Problema",

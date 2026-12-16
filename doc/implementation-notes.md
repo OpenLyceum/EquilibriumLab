@@ -43,6 +43,26 @@ form) rather than extending a base class. The screens know nothing about each ot
 - **Bulk species.** A species flagged `bulk` (Cl⁻) is skipped by particle events and hidden on the
   concentration chart (`ChartTrace.visible`), and shown as a readout instead, so it neither swamps
   the box with particles nor flattens the other traces.
+- **Canvas plots and Shape reuse.** `TimeChartNode` paints traces with bamboo's `CanvasLinePlot`
+  inside a `ChartCanvasNode` rather than SVG `LinePlot` (which rebuilt a `Shape` every sample and
+  climbed in heap during long runs). Because `CanvasLinePlot`'s constructor drops `CanvasPainter`'s
+  `visible` option, `plot.visible` is assigned after construction so hidden bulk-species traces
+  remain hidden; `ChartCanvasNode.canvasBounds` matches the plot clip area so edge strokes (such as
+  zero concentrations) are not half-clipped, and `ProfileColorProperty` stroke bindings are unlinked
+  on `setTraces` and `dispose`. `QKGaugeNode` similarly pre-builds its off-scale arrow `Shape`s once
+  instead of allocating on each step.
+- **Typed species keys and ICE rows.** `SpeciesId` is typed directly from `strings_en.json`'s
+  `common.speciesNames` keys for reaction/species label lookups (`reactionChoices.ts`). On the ICE
+  Table screen, `ICETableModel.speciesRows` pairs each `Species` with its initial concentration and
+  change-row `coefficientProperty`, keeping table inputs, grading (`ICEProblem.changeRowSign`), and
+  view wiring on typed rows rather than parallel arrays.
+- **ICE problem rebuild ordering.** `ICETableModel.applyProblem` swaps in the new row's
+  `coefficientProperty`s and fires `changeRowRebuiltEmitter` before disposing the old ones, so
+  `ICETableNode` and `ICETableScreenView` release their `Multilink`s, accessible-name
+  `DerivedProperty`s, and `NumberPicker`s first (inside `ICETableNode`, `owned` disposables are
+  released before `disposeChildren`). Clearing `xEntryProperty`/`kEntryProperty` then never notifies
+  disposed Properties under `?ea`. `reset()` suppresses intermediate rebuilds so mode and reaction
+  settle before one `newProblem()` runs.
 - **Stress verdicts in the model.** `LeChatelierModel` snapshots ln Qc, ln Kc, V and T at the start
   of a stress and compares at the end; drags and slider presses call `beginStress`/`endStress`
   through `onVolumeDragStart`/`onVolumeDragEnd` and `startCallback`/`endCallback`.
@@ -69,6 +89,7 @@ form) rather than extending a base class. The screens know nothing about each ot
 ## Testing
 
 The model tests pin the thermodynamic data to tabulated constants, check the solver on textbook
-ICE problems, and check every Le Chatelier stress's direction. View code is covered by the
-memory-leak suite and by browser checks (screenshots, keypad and piston keyboard paths) during
-development; `npm run test:fuzz` exercises every screen with random input.
+ICE problems, and check every Le Chatelier stress's direction. View and regression coverage includes
+`tests/common/TimeChartNode.test.ts` (hidden traces, colour repaint, stroke unlinking),
+`tests/memory-leak.test.ts`, and `tests/browser/review-regressions.spec.ts`; `npm run test:fuzz`
+exercises every screen with random input.

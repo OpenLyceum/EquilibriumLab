@@ -91,8 +91,6 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
 
 ## Compliance carve-outs
 
-- `skill:keyboard-help-sections`: `ICETableScreen` imports `ControlFactory.ts` for combo-box, radio, and button helpers, not `numberControl`; it builds no sliders.
-
 None for colours: every colour is in `EquilibriumLabColors.ts`. The vessel tint is mixed at paint time from the
 species' profile colours.
 

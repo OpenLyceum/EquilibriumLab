@@ -28,8 +28,12 @@ export function significant(value: number, digits: number = FORMAT_VALUES_SETTIN
   if (value === 0 || !Number.isFinite(value)) {
     return Number.isFinite(value) ? "0" : "∞";
   }
-  const decimals = Math.max(0, digits - 1 - Math.floor(Math.log10(Math.abs(value))));
-  return fixed(value, Math.min(decimals, 10));
+  const decimalsFor = (magnitude: number) =>
+    Math.min(10, Math.max(0, digits - 1 - Math.floor(Math.log10(Math.abs(magnitude)))));
+  const decimals = decimalsFor(value);
+  // Rounding can carry into the next decade (9.999 → 10.0), which takes one decimal fewer.
+  const rounded = Number(toFixed(value, decimals));
+  return fixed(value, rounded === 0 ? decimals : decimalsFor(rounded));
 }
 
 /**
@@ -44,13 +48,14 @@ export function scientific(value: number, digits: number = FORMAT_VALUES_SETTING
   if (magnitude === 0 || (magnitude >= 0.01 && magnitude < 10000)) {
     return significant(value, digits);
   }
-  let exponent = Math.floor(Math.log10(magnitude));
-  let mantissa = value / 10 ** exponent;
-  if (Math.abs(Number(toFixed(mantissa, digits - 1))) >= 10) {
-    exponent += 1;
-    mantissa /= 10;
-  }
-  return `${fixed(mantissa, digits - 1)} × 10<sup>${fixed(exponent, 0)}</sup>`;
+  const exponent = Math.floor(Math.log10(magnitude));
+  return powerOfTen(value / 10 ** exponent, exponent, digits);
+}
+
+/** "mantissa × 10<sup>exponent</sup>", carrying into the exponent when the mantissa rounds to 10. */
+function powerOfTen(mantissa: number, exponent: number, digits: number): string {
+  const carry = Math.abs(Number(toFixed(mantissa, digits - 1))) >= 10;
+  return `${fixed(carry ? mantissa / 10 : mantissa, digits - 1)} × 10<sup>${fixed(carry ? exponent + 1 : exponent, 0)}</sup>`;
 }
 
 /** Scientific notation from a natural logarithm, so values beyond double range still print. */
@@ -63,7 +68,7 @@ export function scientificFromLn(lnValue: number, digits: number = FORMAT_VALUES
     return scientific(Math.exp(lnValue), digits);
   }
   const exponent = Math.floor(log10);
-  return `${fixed(10 ** (log10 - exponent), digits - 1)} × 10<sup>${fixed(exponent, 0)}</sup>`;
+  return powerOfTen(10 ** (log10 - exponent), exponent, digits);
 }
 
 const SUPERSCRIPT_DIGITS: Record<string, string> = {
@@ -78,6 +83,7 @@ const SUPERSCRIPT_DIGITS: Record<string, string> = {
   "8": "⁸",
   "9": "⁹",
   "−": "⁻",
+  "+": "⁺",
 };
 
 /** Replaces <sup>…</sup> with Unicode superscripts. */

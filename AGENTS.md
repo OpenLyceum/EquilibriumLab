@@ -36,7 +36,7 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
 - **The particle box replays the model.** `ParticleSystem` turns the mixture's cumulative forward
   and reverse flows into individual events (capped per frame) and corrects any drift against the
   net extent, so counts match the amounts to within a few particles and molecules keep forming and
-  breaking apart at equilibrium.
+  breaking apart at equilibrium. Past `MAX_PARTICLES` it shows a sample in the same proportions.
 - **`equilibriumSolver.ts`** bisects ln Qc(ξ) − ln Kc between the extents where a product or a
   reactant runs out. It starts mixtures at equilibrium, checks ICE problems and draws the
   equilibrium reference lines.
@@ -48,7 +48,11 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
   (`LeChatelierModel.endStress`). `ReactionSceneModel.beginStress` holds reaction time (including
   Step Forward) until release and records the pre-stress state; `endStress` records the post-stress
   state at the same time. The play/pause selection is preserved. A drag or slider press that ends
-  where it began is not a stress; repeats of one stress within a second share a chart marker.
+  where it began is not a stress (`endStress` returns false); repeats of one stress within a second share a chart marker.
+- **A stress can come during a shift.** `StressResult` holds the sign of the change in Q and K, the
+  direction before and after, and the `outcome` a prediction is scored against: "none" for a stress
+  that moves neither Q nor K, even while the mixture is still shifting. From equilibrium the
+  direction comes from the sign of the change, not from `EQUILIBRIUM_LN_TOLERANCE`.
 - **Van 't Hoff slopes.** The fit stores the slope against 1/T; the graph and its slope readout
   use 1000/T, dividing that slope by `INVERSE_TEMPERATURE_SCALE`. The displayed enthalpy formula
   includes the factor of 1000. Keep the axis, title, slope readout and formula consistent.
@@ -80,10 +84,15 @@ decisions: [`doc/implementation-notes.md`](doc/implementation-notes.md).
 ## Accessibility
 
 - Every screen has a live summary: reaction, which way the mixture is shifting, Q and K (Approach,
-  Le Chatelier); the problem and task (ICE Table); reaction, temperature, number of measurements and
+  Le Chatelier); the problem, its initial concentrations and task (ICE Table); reaction, temperature,
+  whether K can be measured and its value, number of measurements and
   the fitted ΔH° and ΔS° (Van 't Hoff).
 - Announced: reaching equilibrium and restarting (Approach); each stress's explanation (Le
-  Chatelier); the check or solution feedback (ICE Table); each measurement (Van 't Hoff).
+  Chatelier), or that the piston or temperature is at its limit; each new problem and the check or
+  solution feedback (ICE Table); becoming ready to measure and each measurement (Van 't Hoff).
+- The ICE table's initial and equilibrium cells are accessible paragraphs, and the x and K entry
+  names include the current value.
+- Pass RichText through `markupToSpeech`, which keeps exponents and charges as Unicode superscripts.
 - The piston is a keyboard-draggable handle (arrow keys; Shift for fine steps). The change-row
   pickers are spinners; x and K are typed on the keypad dialog. Keyboard-help dialogs list the
   slider, spinner, drag, combo-box and time-control keys per screen.
@@ -103,6 +112,9 @@ species' profile colours.
 | `tests/common/ParticleSystem.test.ts` | Particle counts follow the amounts; events in both directions at equilibrium; van 't Hoff fit recovers ΔH° and ΔS° |
 | `tests/ice-table/ICETable.test.ts` | Generated problems satisfy K in both modes for every reaction; sign conventions; checking; Run it lands on the E row |
 | `tests/le-chatelier/LeChatelierModel.test.ts` | Q vs K verdicts per stress, no-op drags, argon, dilution, catalyst, predict-first gating |
+| `tests/le-chatelier/StressExplanation.test.ts` | Explanations and verdicts for stresses during a shift, ones that change nothing, species removed to zero, 1 K steps |
+| `tests/approach/ApproachModel.test.ts` | Starting mixtures, generic K and rate controls, reset |
+| `tests/ice-table/ICESpeech.test.ts`, `tests/common/speechAndFormat.test.ts` | Accessible ICE text; number formats and markup-to-speech |
 | `tests/vant-hoff/VantHoffModel.test.ts` | ΔH° recovered for every choice; no measurement before equilibrium; scatter with error |
 | `tests/browser/review-regressions.spec.ts` | Held temperature/piston keyboard gestures, chart discontinuities, and the plotted fit slope and formula in all three locales |
 | `tests/memory-leak.test.ts`, `tests/helpers/`, `tests/fuzz/` | Template-owned harness; the leak suite covers the mixture, particles, scene and the shared view nodes |

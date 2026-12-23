@@ -90,7 +90,7 @@ export const INVERSE_TEMPERATURE_SCALE = 1000;
 
 /**
  * K can be measured once ln(Q/K) is within this of zero: tighter than "at equilibrium" in messages,
- * so a reaction with a small ΔH° still gives a straight van 't Hoff line.
+ * so that even the small change in K of a reaction with a small ΔH° has to be waited for.
  */
 export const MEASUREMENT_LN_TOLERANCE = 0.002;
 
@@ -122,7 +122,7 @@ export const PARTICLE_REFERENCE_SPEED = 0.18;
 /** Molar mass the reference speed applies to (g/mol). */
 export const PARTICLE_REFERENCE_MASS = 30;
 
-/** Most particles drawn at once; amounts beyond this are not drawn. */
+/** Most particles drawn at once; a mixture with more is drawn as a sample in the same proportions. */
 export const MAX_PARTICLES = 400;
 
 /** Most background dots drawn for a species in large excess. */
@@ -506,6 +506,10 @@ export const TIME_CHART_NODE_SETTINGS = {
   CHILDREN_OPACITY: 0.8,
   /** Children top (px). */
   CHILDREN_TOP: 3,
+  /** Height of a row of marker labels; labels that would overlap go on the next row (px). */
+  MARKER_ROW_HEIGHT: 14,
+  /** Least gap between marker labels on one row (px). */
+  MARKER_LABEL_GAP: 3,
 } as const;
 
 /** Settings for common/view/formatValues.ts. */
@@ -534,6 +538,8 @@ export const ICE_PROBLEM_SETTINGS = {
   DEFAULT_DIGITS: 3,
   /** Relative tolerance for an entered x or K. */
   ANSWER_TOLERANCE: 0.02,
+  /** Least |x| in a problem, as a fraction of the largest initial concentration (dimensionless). */
+  MIN_CHANGE_FRACTION: 1e-3,
 } as const;
 
 /** Settings for ice-table/model/ICETableModel.ts. */
@@ -671,6 +677,8 @@ export const LE_CHATELIER_SCREEN_VIEW_SETTINGS = {
   CHART_HEIGHT: 196,
   /** Middle panel width (px). */
   MIDDLE_PANEL_WIDTH: 398,
+  /** Q/K gauge width (px): leaves room for its last tick label beside the middle panels. */
+  GAUGE_WIDTH: 262,
   /** Explanation panel spacing (px). */
   EXPLANATION_PANEL_SPACING: 6,
   /** Prediction box spacing (px). */

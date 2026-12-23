@@ -20,7 +20,7 @@ describe("LeChatelierModel", () => {
     model.reactionIdProperty.value = "haber";
     model.addSpecies(0, "+N₂");
     const result = model.lastStressProperty.value;
-    expect(result).toMatchObject({ kind: "add", qChanged: true, kChanged: false, direction: "right" });
+    expect(result).toMatchObject({ kind: "add", qChange: -1, kChange: 0, direction: "right" });
     expect(model.scene.concentrationRecord.markers).toHaveLength(1);
   });
 
@@ -30,7 +30,7 @@ describe("LeChatelierModel", () => {
     model.mixture.temperatureProperty.value = 330;
     model.endStress("temperature", "T↑");
     // N₂O₄ ⇌ 2NO₂ is endothermic: K rises, so Q < K and the mixture shifts right.
-    expect(model.lastStressProperty.value).toMatchObject({ qChanged: false, kChanged: true, direction: "right" });
+    expect(model.lastStressProperty.value).toMatchObject({ qChange: 0, kChange: 1, direction: "right" });
   });
 
   it("a drag that ends where it began is not marked", () => {
@@ -44,10 +44,10 @@ describe("LeChatelierModel", () => {
   it("argon at fixed volume changes neither Q nor K; at fixed pressure it dilutes the gases", () => {
     const model = new LeChatelierModel();
     model.addArgon(false, "+Ar");
-    expect(model.lastStressProperty.value).toMatchObject({ qChanged: false, kChanged: false, direction: "none" });
+    expect(model.lastStressProperty.value).toMatchObject({ qChange: 0, kChange: 0, direction: "none" });
     model.addArgon(true, "+Ar");
     // N₂O₄ ⇌ 2NO₂ has more moles of gas on the right, so dilution shifts right.
-    expect(model.lastStressProperty.value).toMatchObject({ kind: "inertPressure", qChanged: true, direction: "right" });
+    expect(model.lastStressProperty.value).toMatchObject({ kind: "inertPressure", qChange: -1, direction: "right" });
     expect(model.mixture.volume).toBeLessThanOrEqual(model.mixture.reaction.definition.volumeRange.max + 1e-12);
   });
 
@@ -55,13 +55,13 @@ describe("LeChatelierModel", () => {
     const model = new LeChatelierModel();
     model.reactionIdProperty.value = "cobaltChloride";
     model.dilute("+H₂O");
-    expect(model.lastStressProperty.value).toMatchObject({ qChanged: true, direction: "left" });
+    expect(model.lastStressProperty.value).toMatchObject({ qChange: 1, direction: "left" });
   });
 
   it("a catalyst changes neither Q nor K", () => {
     const model = new LeChatelierModel();
     model.setCatalyst(true, "cat.");
-    expect(model.lastStressProperty.value).toMatchObject({ qChanged: false, kChanged: false, direction: "none" });
+    expect(model.lastStressProperty.value).toMatchObject({ qChange: 0, kChange: 0, direction: "none" });
   });
 
   it("predict-first mode blocks stresses until a prediction is made, then scores it", () => {
@@ -119,8 +119,8 @@ describe("LeChatelierModel", () => {
       expect(model.lastStressProperty.value).toMatchObject({
         prediction: "right",
         direction: "right",
-        qChanged: kind === "volume",
-        kChanged: kind === "temperature",
+        qChange: kind === "volume" ? -1 : 0,
+        kChange: kind === "temperature" ? 1 : 0,
       });
       model.step(1 / 30);
       expect(model.scene.elapsedTimeProperty.value).toBeGreaterThan(0);

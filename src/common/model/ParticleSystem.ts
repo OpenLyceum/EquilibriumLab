@@ -13,6 +13,9 @@ import { PARTICLE_SYSTEM_SETTINGS } from "../../EquilibriumLabConstants.js";
  * does the same from the products' side. Species in large excess (`bulk`) take no part in events;
  * the view draws them as a background density instead.
  *
+ * At most MAX_PARTICLES are drawn. A mixture with more is shown as a sample: every species scaled
+ * down alike, so the box keeps the mixture's proportions.
+ *
  * Positions are in box units: x in [0, BOX_WIDTH], y in [0, height] with y = 0 at the bottom. The
  * height is proportional to the volume, so compressing the gas squeezes the particles together.
  */
@@ -61,6 +64,9 @@ export class ParticleSystem {
   /** Forward and reverse events in the last second, for the event-rate readouts. */
   private readonly recentEvents: { time: number; forward: boolean }[] = [];
   private clock = 0;
+
+  /** Whether the box shows a scaled-down sample, because the mixture has more than MAX_PARTICLES. */
+  private sampled = false;
 
   private readonly disposeParticleSystem: () => void;
 
@@ -121,20 +127,10 @@ export class ParticleSystem {
     this.recentEvents.length = 0;
     this.height = this.heightFor(this.mixture.volume);
     const ppm = this.reaction.definition.particlesPerMole;
-    this.reaction.species.forEach((s, i) => {
-      if (!s.bulk) {
-        const count = roundSymmetric(this.mixture.getAmount(i) * ppm);
-        for (let k = 0; k < count && this.particles.length < MAX_PARTICLES; k++) {
-          this.particles.push(
-            this.createParticle(i, this.random.nextDouble() * BOX_WIDTH, this.random.nextDouble() * this.height, 1),
-          );
-        }
-      }
-    });
+    this.matchAmounts();
     const flows = this.mixture.getFlows();
     this.forwardDone = Math.floor(flows.forward * ppm);
     this.reverseDone = Math.floor(flows.reverse * ppm);
-    this.netDone = roundSymmetric(this.mixture.getTotalExtent() * ppm);
   }
 
   /** Replays the mixture's reaction since the last step, then moves the particles. */
@@ -203,6 +199,58 @@ export class ParticleSystem {
       }
       this.netDone += forward ? 1 : -1;
     }
+    this.keepWithinLimit();
+  }
+
+  /** The particle count of the whole mixture, drawn or not. */
+  private getFullCount(): number {
+    const ppm = this.reaction.definition.particlesPerMole;
+    return this.reaction.species.reduce((sum, s, i) => sum + (s.bulk ? 0 : this.mixture.getAmount(i) * ppm), 0);
+  }
+
+  /**
+   * Events and additions move whole particles, which only suits a box that draws the whole mixture.
+   * Past the limit, and once more on coming back under it, match the box to the amounts instead.
+   */
+  private keepWithinLimit(): void {
+    if (this.sampled || this.getFullCount() > MAX_PARTICLES) {
+      this.matchAmounts();
+    }
+  }
+
+  /** Adds or removes particles until each species' count matches its amount, scaled to fit the limit. */
+  private matchAmounts(): void {
+    const ppm = this.reaction.definition.particlesPerMole;
+    const full = this.getFullCount();
+    this.sampled = full > MAX_PARTICLES;
+    const counts = this.getCounts();
+    this.reaction.species.forEach((s, i) => {
+      if (s.bulk) {
+        return;
+      }
+      const whole = this.mixture.getAmount(i) * ppm;
+      const target = this.sampled ? Math.floor((whole * MAX_PARTICLES) / full) : roundSymmetric(whole);
+      const count = counts[i] ?? 0;
+      for (let k = count; k < target; k++) {
+        this.particles.push(
+          this.createParticle(i, this.random.nextDouble() * BOX_WIDTH, this.random.nextDouble() * this.height, 1),
+        );
+      }
+      this.removeParticles(i, count - target);
+    });
+    this.netDone = roundSymmetric(this.mixture.getTotalExtent() * ppm);
+  }
+
+  /** Removes up to `count` particles of species `index`, chosen at random. */
+  private removeParticles(index: number, count: number): void {
+    for (let k = 0; k < count; k++) {
+      const candidates = this.particles.filter((p) => p.species === index);
+      const victim = candidates[this.random.nextInt(candidates.length)];
+      if (!victim) {
+        break;
+      }
+      this.particles.splice(this.particles.indexOf(victim), 1);
+    }
   }
 
   /** One reaction event in the given direction; false if the needed particles are not there. */
@@ -238,7 +286,7 @@ export class ParticleSystem {
     }
     for (const index of produced) {
       const count = Math.abs(species[index]?.nu ?? 0);
-      for (let k = 0; k < count && this.particles.length < MAX_PARTICLES; k++) {
+      for (let k = 0; k < count; k++) {
         const offset = count > 1 ? 0.02 * (k - (count - 1) / 2) : 0;
         this.particles.push(this.createParticle(index, cx + offset, cy, 0));
       }
@@ -253,21 +301,15 @@ export class ParticleSystem {
     }
     const count = roundSymmetric(Math.abs(moles) * this.reaction.definition.particlesPerMole);
     if (moles > 0) {
-      for (let k = 0; k < count && this.particles.length < MAX_PARTICLES; k++) {
+      for (let k = 0; k < count; k++) {
         // Added material enters at the top of the box.
         const y = this.height * (1 - 0.15 * this.random.nextDouble());
         this.particles.push(this.createParticle(index, this.random.nextDouble() * BOX_WIDTH, y, 1));
       }
     } else {
-      for (let k = 0; k < count; k++) {
-        const candidates = this.particles.filter((p) => p.species === index);
-        const victim = candidates[this.random.nextInt(candidates.length)];
-        if (!victim) {
-          break;
-        }
-        this.particles.splice(this.particles.indexOf(victim), 1);
-      }
+      this.removeParticles(index, count);
     }
+    this.keepWithinLimit();
   }
 
   /** Squeezes or stretches the particles vertically when the volume changes. */

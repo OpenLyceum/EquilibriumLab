@@ -31,6 +31,7 @@ export class StressControlsNode extends VBox {
     enabledProperty: TReadOnlyProperty<boolean>,
     width: number,
     respond: () => void,
+    respondAtLimit: () => void,
   ) {
     super({ align: "left", spacing: STRESS_CONTROLS_NODE_SETTINGS.CONSTRUCTOR_SPACING });
     this.model = model;
@@ -106,8 +107,11 @@ export class StressControlsNode extends VBox {
           },
           endCallback: () => {
             const up = mixture.temperature > startTemperature;
-            model.endStress("temperature", (up ? markers.heatStringProperty : markers.coolStringProperty).value);
-            respond();
+            if (model.endStress("temperature", (up ? markers.heatStringProperty : markers.coolStringProperty).value)) {
+              respond();
+            } else if (mixture.temperature <= range.min || mixture.temperature >= range.max) {
+              respondAtLimit();
+            }
           },
         },
         width,

@@ -5,10 +5,10 @@ import { LE_CHATELIER_SCREEN_VIEW_SETTINGS } from "../../EquilibriumLabConstants
  * Le Chatelier screen layout: the equation and the particle box on the left (the piston sets the
  * gas volume) with the readouts and Q/K gauge under them; the concentration chart in the middle
  * with the "What changed?" explanation and the prediction panel under it; and the reaction and
- * stress controls and the time controls on the right.
+ * stress controls on the right, with the time controls under them.
  */
 
-import { BooleanProperty, DerivedProperty, stepTimer, type TReadOnlyProperty } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, Multilink, stepTimer, type TReadOnlyProperty } from "scenerystack/axon";
 import { optionize } from "scenerystack/phet-core";
 import { Node, VBox } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
@@ -17,7 +17,6 @@ import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/EquilibriumLabButton
 import { EquilibriumLabPanel } from "../../common/EquilibriumLabPanel.js";
 import { EquilibriumForm } from "../../common/model/EquilibriumForm.js";
 import { REACTION_IDS } from "../../common/model/Reactions.js";
-import type { ShiftDirection } from "../../common/model/shiftDirection.js";
 import { checkbox, comboBox, heading, note, pushButton, radioGroup } from "../../common/view/ControlFactory.js";
 import { createTimeControl } from "../../common/view/createTimeControl.js";
 import { MixtureReadoutsNode } from "../../common/view/MixtureReadoutsNode.js";
@@ -30,7 +29,7 @@ import { speciesStyleIn } from "../../common/view/speciesStyles.js";
 import { type ChartTrace, TimeChartNode } from "../../common/view/TimeChartNode.js";
 import { PANEL_SPACING, SCREEN_VIEW_MARGIN, SIDE_COLUMN_WIDTH } from "../../EquilibriumLabConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
-import type { LeChatelierModel } from "../model/LeChatelierModel.js";
+import type { LeChatelierModel, ShiftPrediction } from "../model/LeChatelierModel.js";
 import { StressControlsNode } from "./StressControlsNode.js";
 import { explainStress, markupToSpeech, StressExplanationNode } from "./StressExplanationNode.js";
 
@@ -107,11 +106,16 @@ export class LeChatelierScreenView extends ScreenView {
       onVolumeDragStart: () => model.beginStress(),
       onVolumeDragEnd: (oldVolume, newVolume) => {
         const markers = strings.markers;
-        model.endStress(
+        const range = mixture.reaction.definition.volumeRange;
+        const recorded = model.endStress(
           "volume",
           (newVolume < oldVolume ? markers.compressStringProperty : markers.expandStringProperty).value,
         );
-        respond();
+        if (recorded) {
+          respond();
+        } else if (newVolume <= range.min || newVolume >= range.max) {
+          this.addAccessibleResponse(a11y.pistonAtLimitStringProperty.value);
+        }
       },
     });
     // Positioned by its origin, not its bounds, which change as the piston moves.
@@ -122,7 +126,7 @@ export class LeChatelierScreenView extends ScreenView {
     this.readouts.left = SCREEN_VIEW_MARGIN;
     this.readouts.top = this.particleBox.bottom + 8;
 
-    const gauge = new QKGaugeNode(mixture, scene.formProperty, 280);
+    const gauge = new QKGaugeNode(mixture, scene.formProperty, LE_CHATELIER_SCREEN_VIEW_SETTINGS.GAUGE_WIDTH);
     gauge.left = LEFT_X;
     gauge.top = this.readouts.bottom + 14;
 
@@ -174,7 +178,7 @@ export class LeChatelierScreenView extends ScreenView {
       strings.predictFirstStringProperty,
       LE_CHATELIER_SCREEN_VIEW_SETTINGS.PREDICT_FIRST_CHECKBOX_MAX_WIDTH,
     );
-    const predictionRadio = radioGroup<ShiftDirection | null>(
+    const predictionRadio = radioGroup<ShiftPrediction | null>(
       model.predictionProperty,
       [
         { value: "left", label: strings.predictLeftStringProperty },
@@ -262,7 +266,9 @@ export class LeChatelierScreenView extends ScreenView {
     );
 
     // ── Stresses ────────────────────────────────────────────────────────────────
-    const stressControls = new StressControlsNode(model, stressEnabledProperty, SIDE_CONTENT_WIDTH, respond);
+    const stressControls = new StressControlsNode(model, stressEnabledProperty, SIDE_CONTENT_WIDTH, respond, () =>
+      this.addAccessibleResponse(a11y.temperatureAtLimitStringProperty.value),
+    );
 
     // The checkbox drives a view-side copy, so turning the catalyst on or off goes through the model
     // as a stress, while Reset and new reactions (which clear it directly) are not marked.
@@ -302,7 +308,7 @@ export class LeChatelierScreenView extends ScreenView {
     const sideColumn = new VBox({
       align: "center",
       spacing: PANEL_SPACING,
-      children: [reactionPanel, stressPanel, timeControl],
+      children: [reactionPanel, stressPanel],
     });
     sideColumn.boundsProperty.link(() => {
       sideColumn.right = this.layoutBounds.maxX - SCREEN_VIEW_MARGIN;
@@ -319,6 +325,12 @@ export class LeChatelierScreenView extends ScreenView {
       bottom: this.layoutBounds.maxY - SCREEN_VIEW_MARGIN,
     });
 
+    // Under the panels, and left of Reset All: with four species the column reaches down beside it.
+    Multilink.multilink([sideColumn.boundsProperty, timeControl.boundsProperty], (columnBounds) => {
+      timeControl.right = resetAllButton.left - PANEL_SPACING;
+      timeControl.top = columnBounds.maxY + PANEL_SPACING;
+    });
+
     this.children = [
       equation,
       this.particleBox,
@@ -327,6 +339,7 @@ export class LeChatelierScreenView extends ScreenView {
       chart,
       middleColumn,
       sideColumn,
+      timeControl,
       resetAllButton,
       listParent,
     ];

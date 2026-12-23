@@ -9,6 +9,7 @@ import { ParticleSystem } from "../../src/common/model/ParticleSystem.js";
 import { ReactionMixture } from "../../src/common/model/ReactionMixture.js";
 import { getReaction, REACTION_IDS } from "../../src/common/model/Reactions.js";
 import { fitVantHoff } from "../../src/common/model/vantHoffFit.js";
+import { MAX_PARTICLES } from "../../src/EquilibriumLabConstants.js";
 
 const DT = 1 / 30;
 
@@ -63,6 +64,35 @@ describe("ParticleSystem", () => {
     particles.getCounts().forEach((count, i) => {
       expect(Math.abs(count - mixture.getAmount(i) * ppm)).toBeLessThanOrEqual(4);
     });
+    particles.dispose();
+    mixture.dispose();
+  });
+
+  it("samples a mixture past the particle limit in proportion, and matches it again below the limit", () => {
+    const reaction = getReaction("dinitrogenTetroxide");
+    const ppm = reaction.definition.particlesPerMole;
+    const mixture = new ReactionMixture(reaction);
+    const particles = new ParticleSystem(mixture);
+    const expectMatch = () => {
+      const whole = mixture.getAmounts().map((n) => n * ppm);
+      const scale = Math.min(1, MAX_PARTICLES / whole.reduce((sum, n) => sum + n, 0));
+      particles.getCounts().forEach((count, i) => {
+        expect(Math.abs(count - (whole[i] ?? 0) * scale)).toBeLessThanOrEqual(4);
+      });
+      expect(particles.particles.length).toBeLessThanOrEqual(MAX_PARTICLES + 4);
+      return scale;
+    };
+    for (let i = 0; i < 20; i++) {
+      mixture.addAmount(0, 0.01);
+      run(mixture, particles, 10);
+    }
+    expect(expectMatch()).toBeLessThan(1);
+    for (let i = 0; i < 20; i++) {
+      mixture.addAmount(0, -0.01);
+      run(mixture, particles, 10);
+      expectMatch();
+    }
+    expect(expectMatch()).toBe(1);
     particles.dispose();
     mixture.dispose();
   });

@@ -40,6 +40,18 @@ describe("ICE problems", () => {
     }
   });
 
+  it("never starts a problem at equilibrium, where x would be 0", () => {
+    const random = new Random({ seed: 1 });
+    for (const id of ICE_REACTION_IDS) {
+      for (const mode of ["findEquilibrium", "findK"] as const) {
+        for (let trial = 0; trial < 3000; trial++) {
+          const problem = createProblem(getReaction(id), mode, random);
+          expect(Math.abs(problem.x)).toBeGreaterThan(0.0009 * Math.max(...problem.initial));
+        }
+      }
+    }
+  });
+
   it.each([
     [-1, -1, 2, 1],
     [1, 1, -2, -1],

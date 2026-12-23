@@ -153,7 +153,7 @@
     "waiting": "Esperando el equilibrio…",
     "ready": "En equilibrio: listo para medir.",
     "kReadoutPattern": "{{k}} = {{value}}",
-    "catalystNote": "Hay un catalizador en el recipiente, así que la mezcla se estabiliza rápido tras cada cambio de temperatura. K es K<sub>p</sub> (bar) para gases y K<sub>c</sub> (M) para disoluciones.",
+    "catalystNote": "Hay un catalizador en el recipiente, así que la mezcla se estabiliza antes tras cada cambio de temperatura; en frío es cuando más tarda. K es K<sub>p</sub> (bar) para gases y K<sub>c</sub> (M) para disoluciones.",
     "lnPlot": {
       "title": "ln K frente a 1000/T",
       "xAxis": "1000/T (K<sup>−1</sup>)",
@@ -197,21 +197,32 @@
     "explanations": {
       "qRight": "La perturbación cambió Q pero no K. Ahora Q &lt; K, así que la mezcla se desplaza hacia los productos hasta que Q = K de nuevo.",
       "qLeft": "La perturbación cambió Q pero no K. Ahora Q &gt; K, así que la mezcla se desplaza hacia los reactivos hasta que Q = K de nuevo.",
+      "qFellFurther": "La perturbación cambió Q pero no K. Q bajó aún más por debajo de K, así que la mezcla sigue desplazándose hacia los productos.",
+      "qRoseFurther": "La perturbación cambió Q pero no K. Q subió aún más por encima de K, así que la mezcla sigue desplazándose hacia los reactivos.",
+      "qRoseStillRight": "La perturbación cambió Q pero no K. Q subió, pero sigue siendo menor que K, así que la mezcla sigue desplazándose hacia los productos.",
+      "qFellStillLeft": "La perturbación cambió Q pero no K. Q bajó, pero sigue siendo mayor que K, así que la mezcla sigue desplazándose hacia los reactivos.",
       "kRight": "Cambiar la temperatura cambió K, no Q. K quedó por encima de Q, así que la mezcla se desplaza hacia los productos.",
       "kLeft": "Cambiar la temperatura cambió K, no Q. K quedó por debajo de Q, así que la mezcla se desplaza hacia los reactivos.",
-      "volumeNoChange": "Q no cambió: la reacción tiene tantos moles de gas (o de soluto) en cada lado, así que cambiar el volumen afecta por igual al numerador y al denominador de Q. Sin desplazamiento.",
-      "inertVolume": "El argón a volumen fijo aumenta la presión total pero no cambia ninguna concentración ni presión parcial, así que Q y K no cambian. Sin desplazamiento.",
-      "catalyst": "Un catalizador acelera por igual las reacciones directa e inversa. Q y K no cambian, así que no hay desplazamiento; solo se llega antes al equilibrio.",
-      "noShift": "Q = K todavía: sin desplazamiento.",
+      "kRoseFurther": "Cambiar la temperatura cambió K, no Q. K subió aún más por encima de Q, así que la mezcla sigue desplazándose hacia los productos.",
+      "kFellFurther": "Cambiar la temperatura cambió K, no Q. K bajó aún más por debajo de Q, así que la mezcla sigue desplazándose hacia los reactivos.",
+      "kRoseStillLeft": "Cambiar la temperatura cambió K, no Q. K subió, pero Q sigue siendo mayor que K, así que la mezcla sigue desplazándose hacia los reactivos.",
+      "kFellStillRight": "Cambiar la temperatura cambió K, no Q. K bajó, pero Q sigue siendo menor que K, así que la mezcla sigue desplazándose hacia los productos.",
+      "volumeNoChange": "Q no cambió: la reacción tiene tantos moles de gas (o de soluto) en cada lado, así que cambiar el volumen afecta por igual al numerador y al denominador de Q. Esta perturbación no causa desplazamiento.",
+      "inertVolume": "El argón a volumen fijo aumenta la presión total pero no cambia ninguna concentración ni presión parcial. Q y K no cambian, así que esta perturbación no causa desplazamiento.",
+      "catalyst": "Un catalizador acelera por igual las reacciones directa e inversa. Q y K no cambian, así que no causa desplazamiento; solo se llega antes al equilibrio.",
+      "noChange": "Ni Q ni K cambiaron, así que esto no causa desplazamiento.",
+      "noShift": "La perturbación igualó Q y K: ahora Q = K, así que no hay desplazamiento.",
+      "stillRight": "Q sigue siendo menor que K, así que la mezcla sigue desplazándose hacia los productos.",
+      "stillLeft": "Q sigue siendo mayor que K, así que la mezcla sigue desplazándose hacia los reactivos.",
       "kpNote": "(En la forma K<sub>p</sub>, Q también cambia un poco, porque calentar a volumen fijo aumenta cada presión parcial.)"
     },
     "predictionCorrect": "Tu predicción: {{prediction}}. ¡Correcto!",
     "predictionWrong": "Tu predicción: {{prediction}}. La mezcla se desplaza: {{actual}}.",
+    "predictionWrongNoShift": "Tu predicción: {{prediction}}. Esta perturbación no causa desplazamiento.",
     "directionNames": {
       "right": "hacia los productos",
       "left": "hacia los reactivos",
-      "none": "sin desplazamiento",
-      "stuck": "sin reacción"
+      "none": "sin desplazamiento"
     },
     "markers": {
       "addPattern": "+{{formula}}",
@@ -244,10 +255,16 @@
         "controlArea": "El área de control tiene el tipo de problema, el menú de reacciones, Nuevo problema, controles de tiempo y Restablecer todo.",
         "interactionHint": "Ajusta cada cambio con su selector, introduce x y pulsa Comprobar."
       },
-      "currentDetailsPattern": "{{reaction}}. {{given}} {{task}}",
+      "currentDetailsPattern": "{{reaction}}. {{given}}. Concentraciones iniciales: {{initial}}. {{task}}",
+      "concentrationPattern": "{{name}} {{value}} M",
+      "newProblemPattern": "Nuevo problema. {{details}}",
+      "initialCellPattern": "Concentración inicial de {{name}}: {{value}} M",
+      "equilibriumCellPattern": "Concentración de equilibrio de {{name}}, en M: {{cell}}",
       "changePickerPattern": "Cambio de {{name}}, en múltiplos de x",
       "xEntry": "Introducir x",
       "kEntry": "Introducir K",
+      "entryPattern": "{{label}}: {{value}}",
+      "notEntered": "aún sin introducir",
       "modeRadio": "Tipo de problema"
     },
     "leChatelier": {
@@ -260,7 +277,9 @@
       "addPattern": "Añadir {{name}}",
       "removePattern": "Quitar {{name}}",
       "predictionRadio": "Predicción",
-      "restarted": "Reiniciado en equilibrio."
+      "restarted": "Reiniciado en equilibrio.",
+      "pistonAtLimit": "El pistón está en su límite: el volumen no cambió.",
+      "temperatureAtLimit": "La temperatura está en su límite y no cambió."
     },
     "vantHoff": {
       "screenSummary": {
@@ -268,7 +287,8 @@
         "controlArea": "El área de control tiene el menú de reacciones, un control de temperatura, Medir K, Quitar el último, Borrar todo, las casillas de error de medición y de revelar, los resultados del ajuste, controles de tiempo y Restablecer todo.",
         "interactionHint": "Ajusta una temperatura, espera el equilibrio y mide K. Repite a varias temperaturas y lee ΔH° en la pendiente."
       },
-      "currentDetailsPattern": "{{reaction}} a {{temperature}} K. {{count}} mediciones. {{fit}}",
+      "currentDetailsPattern": "{{reaction}} a {{temperature}} K. {{status}} {{count}} mediciones. {{fit}}",
+      "readyPattern": "En equilibrio: listo para medir. {{k}} = {{value}}.",
       "measuredPattern": "ln K medido = {{value}} a {{temperature}} K.",
       "fitPattern": "La recta ajustada da ΔH° = {{deltaH}} kJ/mol y ΔS° = {{deltaS}} J/(mol·K)."
     }

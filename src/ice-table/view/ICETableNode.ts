@@ -5,7 +5,7 @@ import { ICE_TABLE_NODE_SETTINGS } from "../../EquilibriumLabConstants.js";
  * The ICE table: a column per species and three rows. I gives the initial concentrations; C holds a
  * picker per species for its change in multiples of x; E is written out as "I + Cx" and, once x is
  * entered, evaluated. In "find K" problems the given equilibrium concentration is shown in its E
- * cell. Rebuilt with each new problem.
+ * cell. The I and E cells are also described as text for screen readers. Rebuilt with each new problem.
  */
 
 import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
@@ -15,6 +15,7 @@ import { PhetFont } from "scenerystack/scenery-phet";
 import { NumberPicker } from "scenerystack/sun";
 import { disposeChildren } from "../../common/view/disposeChildren.js";
 import { fixed, scientific, significant } from "../../common/view/formatValues.js";
+import { markupToSpeech } from "../../common/view/markupToSpeech.js";
 import { speciesName } from "../../common/view/reactionChoices.js";
 import EquilibriumLabColors from "../../EquilibriumLabColors.js";
 import { FONT_SIZE } from "../../EquilibriumLabConstants.js";
@@ -142,10 +143,14 @@ export class ICETableNode extends Node {
         const header = text(`[${species.formula}]`, columnWidth - 8, true);
         header.centerX = columnX(i);
         header.centerY = rowY(0);
-        const initial = text(
-          significant(initialConcentration, ICE_TABLE_NODE_SETTINGS.INITIAL_DIGITS),
-          columnWidth - 8,
+        const initialText = significant(initialConcentration, ICE_TABLE_NODE_SETTINGS.INITIAL_DIGITS);
+        const initial = text(initialText, columnWidth - 8);
+        const initialDescriptionProperty = new DerivedProperty(
+          [a11y.initialCellPatternStringProperty, speciesName(species.id)],
+          (pattern, name) => StringUtils.fillIn(pattern, { name, value: initialText }),
         );
+        this.owned.push(initialDescriptionProperty);
+        initial.accessibleParagraph = initialDescriptionProperty;
         initial.centerX = columnX(i);
         initial.centerY = rowY(1);
 
@@ -179,19 +184,30 @@ export class ICETableNode extends Node {
           maxWidth: columnWidth - ICE_TABLE_NODE_SETTINGS.VALUE_MAX_WIDTH_OFFSET,
         });
         const cell = new VBox({ spacing: 1, children: [expression, value] });
-        const multilink = Multilink.multilink([coefficientProperty, model.xEntryProperty], (c, x) => {
-          expression.string = changeExpression(initialConcentration, c);
-          const evaluated = evaluateCell(
-            initialConcentration,
-            c,
-            x,
-            problem.givenIndex === i ? problem.givenValue : null,
-          );
-          value.string = evaluated.text;
-          value.fill = evaluated.fill;
-          cell.centerX = columnX(i);
-          cell.centerY = rowY(ICE_TABLE_NODE_SETTINGS.MULTILINK_CENTER_Y);
-        });
+        const multilink = Multilink.multilink(
+          [
+            coefficientProperty,
+            model.xEntryProperty,
+            a11y.equilibriumCellPatternStringProperty,
+            speciesName(species.id),
+          ],
+          (c, x, pattern, name) => {
+            expression.string = changeExpression(initialConcentration, c);
+            const evaluated = evaluateCell(
+              initialConcentration,
+              c,
+              x,
+              problem.givenIndex === i ? problem.givenValue : null,
+            );
+            value.string = evaluated.text;
+            value.fill = evaluated.fill;
+            cell.accessibleParagraph = markupToSpeech(
+              StringUtils.fillIn(pattern, { name, cell: `${expression.string} ${evaluated.text}`.trim() }),
+            );
+            cell.centerX = columnX(i);
+            cell.centerY = rowY(ICE_TABLE_NODE_SETTINGS.MULTILINK_CENTER_Y);
+          },
+        );
         this.owned.push(multilink);
 
         children.push(header, initial, change, cell);

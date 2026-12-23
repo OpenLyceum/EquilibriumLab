@@ -30,6 +30,7 @@ import EquilibriumLabColors from "../../EquilibriumLabColors.js";
 import { FONT_SIZE, SCREEN_VIEW_MARGIN, SIDE_COLUMN_WIDTH } from "../../EquilibriumLabConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import { ICE_REACTION_IDS, type ICETableModel } from "../model/ICETableModel.js";
+import { describeProblem } from "./describeProblem.js";
 import { feedbackLines, ICEFeedbackNode } from "./ICEFeedbackNode.js";
 import { ICETableNode } from "./ICETableNode.js";
 import { ICETableScreenSummaryContent } from "./ICETableScreenSummaryContent.js";
@@ -229,6 +230,12 @@ export class ICETableScreenView extends ScreenView {
       SIDE_CONTENT_WIDTH,
     );
     const newProblemButton = pushButton(strings.newProblemStringProperty, () => model.newProblem());
+    // Every new problem is announced, whichever control made it: its numbers are needed to solve it.
+    model.problemProperty.lazyLink((problem) =>
+      this.addAccessibleResponse(
+        StringUtils.fillIn(a11y.newProblemPatternStringProperty.value, { details: describeProblem(problem) }),
+      ),
+    );
     const problemPanel = new EquilibriumLabPanel(
       new VBox({
         align: "left",

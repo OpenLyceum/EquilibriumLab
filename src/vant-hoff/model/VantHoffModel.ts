@@ -6,7 +6,8 @@ import { VANT_HOFF_MODEL_SETTINGS } from "../../EquilibriumLabConstants.js";
  * ΔS° constant, ln K = −(ΔH°/R)(1/T) + ΔS°/R, so the slope gives ΔH° and the intercept ΔS°.
  *
  * The student sets the temperature, waits while the mixture re-equilibrates (the particle box
- * shows it; a catalyst keeps the wait short), then measures. K is read from the equilibrium mixture: Kp for gases, Kc for
+ * shows it; a catalyst keeps the wait short), then measures. The value recorded is the one
+ * the mixture settles to, not the slightly different Q at the moment of the press: Kp for gases, Kc for
  * solutions, i.e. K° in either case. An optional measurement error scatters the points as a real
  * experiment would. Two unknown reactions hide their ΔH° and ΔS° until revealed.
  */
@@ -112,7 +113,7 @@ export class VantHoffModel implements TModel {
     return isUnknown(this.choiceProperty.value);
   }
 
-  /** Records ln K at the current temperature, read from the mixture (with error if enabled). */
+  /** Records ln K of the settled mixture at the current temperature (with error if enabled). */
   public measure(): void {
     if (!this.atEquilibriumProperty.value) {
       return;
@@ -121,7 +122,7 @@ export class VantHoffModel implements TModel {
     const error = this.measurementErrorProperty.value ? MEASUREMENT_LN_SPREAD * this.random.nextGaussian() : 0;
     this.pointsProperty.value = [
       ...this.pointsProperty.value,
-      { temperature: mixture.temperature, lnK: mixture.lnStandardQ + error },
+      { temperature: mixture.temperature, lnK: mixture.lnStandardK + error },
     ];
   }
 

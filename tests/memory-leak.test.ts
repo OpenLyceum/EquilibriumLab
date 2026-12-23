@@ -108,7 +108,14 @@ describeDisposalLeaks([
   },
   {
     name: "StressControlsNode",
-    create: () => new StressControlsNode(leChatelierModel, stressEnabledProperty, 280, () => undefined),
+    create: () =>
+      new StressControlsNode(
+        leChatelierModel,
+        stressEnabledProperty,
+        280,
+        () => undefined,
+        () => undefined,
+      ),
     keepAlive: () => [leChatelierModel, stressEnabledProperty],
   },
   {

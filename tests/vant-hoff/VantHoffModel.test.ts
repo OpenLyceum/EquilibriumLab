@@ -29,9 +29,9 @@ describe("VantHoffModel", () => {
       }
       const fit = model.fitProperty.value;
       const reaction = reactionForChoice(id);
-      // Measured within the equilibrium tolerance, so ΔH° to within about a percent.
-      expect(Math.abs((fit?.deltaH ?? 0) - reaction.deltaH), id).toBeLessThan(0.02 * Math.abs(reaction.deltaH) + 500);
-      expect(fit?.rSquared, id).toBeGreaterThan(0.999);
+      expect((fit?.deltaH ?? 0) / reaction.deltaH, id).toBeCloseTo(1, 6);
+      expect((fit?.deltaS ?? 0) / reaction.deltaS, id).toBeCloseTo(1, 6);
+      expect(fit?.rSquared, id).toBeCloseTo(1, 9);
     }
   });
 

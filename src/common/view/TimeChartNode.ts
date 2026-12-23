@@ -367,8 +367,22 @@ export class TimeChartNode extends Node {
 
     disposeChildren(this.markerLayer);
     const font = new PhetFont(FONT_SIZE.tiny);
+    // Labels go on the first row where they fit, so stresses close together in time stay legible.
+    const rowCount = Math.floor(this.chartHeight / TIME_CHART_NODE_SETTINGS.MARKER_ROW_HEIGHT);
+    const rowRights: number[] = new Array(rowCount).fill(Number.NEGATIVE_INFINITY);
     this.markerLayer.children = this.record.markers.flatMap((marker) => {
       const markerX = transform.modelToViewX(marker.time);
+      const label = new RichText(marker.label, {
+        font,
+        fill: EquilibriumLabColors.markerColorProperty,
+        left: markerX + TIME_CHART_NODE_SETTINGS.REDRAW_LEFT_OFFSET,
+        maxWidth: TIME_CHART_NODE_SETTINGS.ITEM_2_MAX_WIDTH,
+      });
+      const free = rowRights.findIndex((right) => label.left >= right + TIME_CHART_NODE_SETTINGS.MARKER_LABEL_GAP);
+      // With every row taken, overwrite the one whose last label ends furthest left.
+      const row = free >= 0 ? free : rowRights.indexOf(Math.min(...rowRights));
+      rowRights[row] = label.right;
+      label.top = TIME_CHART_NODE_SETTINGS.CHILDREN_TOP + row * TIME_CHART_NODE_SETTINGS.MARKER_ROW_HEIGHT;
       return [
         new Line(markerX, 0, markerX, this.chartHeight, {
           stroke: EquilibriumLabColors.markerColorProperty,
@@ -376,13 +390,7 @@ export class TimeChartNode extends Node {
           lineWidth: 1,
           opacity: TIME_CHART_NODE_SETTINGS.ITEM_1_OPACITY,
         }),
-        new RichText(marker.label, {
-          font,
-          fill: EquilibriumLabColors.markerColorProperty,
-          left: markerX + TIME_CHART_NODE_SETTINGS.REDRAW_LEFT_OFFSET,
-          top: TIME_CHART_NODE_SETTINGS.CHILDREN_TOP,
-          maxWidth: TIME_CHART_NODE_SETTINGS.ITEM_2_MAX_WIDTH,
-        }),
+        label,
       ];
     });
   }

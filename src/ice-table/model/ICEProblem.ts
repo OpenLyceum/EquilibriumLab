@@ -70,8 +70,19 @@ export function kFromConcentrations(reaction: Reaction, concentrations: readonly
 /** Generic reactions: K values that make tidy problems. */
 const GENERIC_K_VALUES = [0.25, 0.5, 2, 4, 10, 25];
 
-/** Creates a problem for `reaction` (at its default temperature) using `random`. */
+/**
+ * Creates a problem for `reaction` (at its default temperature) using `random`. A random mixture can
+ * happen to start at equilibrium, which leaves nothing to solve, so those are drawn again.
+ */
 export function createProblem(base: Reaction, mode: ICEMode, random: Random): ICEProblem {
+  let problem: ICEProblem;
+  do {
+    problem = drawProblem(base, mode, random);
+  } while (Math.abs(problem.x) < ICE_PROBLEM_SETTINGS.MIN_CHANGE_FRACTION * Math.max(...problem.initial));
+  return problem;
+}
+
+function drawProblem(base: Reaction, mode: ICEMode, random: Random): ICEProblem {
   const d = base.definition;
   const temperature = d.defaultTemperature;
   const volume = d.defaultVolume;

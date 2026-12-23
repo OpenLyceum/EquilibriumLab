@@ -20,6 +20,68 @@ async function ready(page: Page, screen: number, locale = "en") {
   await page.locator("h1").first().waitFor();
 }
 
+/** Records every text the live regions announce from now on. */
+async function recordAnnouncements(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const heard: string[] = [];
+    (window as unknown as { heard: string[] }).heard = heard;
+    for (const region of document.querySelectorAll("[aria-live]")) {
+      new MutationObserver(() => {
+        const text = region.textContent?.trim();
+        if (text) {
+          heard.push(text);
+        }
+      }).observe(region, { childList: true, characterData: true, subtree: true });
+    }
+  });
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+}
+
+test("the ICE problem is readable without sight, and a new problem is announced", async ({ page }) => {
+  await ready(page, 2);
+  const heard = await recordAnnouncements(page);
+  await expect(page.getByText(/^Initial concentration of nitrogen dioxide: /)).toHaveCount(1);
+  await expect(page.getByText(/^Equilibrium concentration of nitrogen dioxide, in M: /)).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Enter x: not entered yet" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Show solution" }).press("Enter");
+  await expect(page.getByRole("button", { name: /^Enter x: .*\d/ })).toHaveCount(1);
+  await page.getByRole("button", { name: "New problem" }).press("Enter");
+  await expect
+    .poll(async () => (await heard()).some((text) => /^New problem\..*Initial concentrations: /.test(text)))
+    .toBe(true);
+});
+
+test("a piston press at the limit says so instead of repeating the last explanation", async ({ page }) => {
+  await ready(page, 3);
+  await page.evaluate(() => {
+    const { model } = (window as unknown as SimulationWindow<LeChatelierModel>).phet.joist.sim.selectedScreenProperty
+      .value;
+    model.beginStress();
+    model.mixture.volumeProperty.value = model.mixture.reaction.definition.volumeRange.max;
+    model.endStress("volume", "V↑");
+  });
+  const heard = await recordAnnouncements(page);
+  await page.getByText("Piston", { exact: true }).focus();
+  await page.keyboard.press("ArrowUp", { delay: 100 });
+  await expect.poll(async () => (await heard()).join(" ")).toContain("The piston is at its limit");
+  expect((await heard()).join(" ")).not.toContain("The stress changed");
+});
+
+test("Van 't Hoff announces once that the mixture is ready to measure", async ({ page }) => {
+  await ready(page, 4);
+  const heard = await recordAnnouncements(page);
+  await expect(page.getByText(/At equilibrium: ready to measure\. Kp = /)).toHaveCount(1);
+  await page.evaluate(() => {
+    const { model } = (window as unknown as SimulationWindow<VantHoffModel>).phet.joist.sim.selectedScreenProperty
+      .value;
+    model.scene.mixture.temperatureProperty.value = 373;
+  });
+  await expect(page.getByText(/Waiting for equilibrium/)).toHaveCount(1);
+  await expect
+    .poll(async () => (await heard()).filter((text) => text.includes("ready to measure")).length, { timeout: 60_000 })
+    .toBe(1);
+});
+
 test("ICE-table pickers edit the species rows for the current reaction", async ({ page }) => {
   await ready(page, 2);
   const nitrogenDioxide = page.getByRole("slider", { name: "Change in nitrogen dioxide, in multiples of x" });

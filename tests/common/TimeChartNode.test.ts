@@ -9,7 +9,7 @@
 
 import { Property } from "scenerystack/axon";
 import { ChartCanvasNode } from "scenerystack/bamboo";
-import { Color, type Node } from "scenerystack/scenery";
+import { Color, type Node, RichText } from "scenerystack/scenery";
 import { describe, expect, it } from "vitest";
 import { TimeRecord } from "../../src/common/model/TimeRecord.js";
 import { TimeChartNode } from "../../src/common/view/TimeChartNode.js";
@@ -66,6 +66,29 @@ describe("TimeChartNode canvas plots", () => {
     );
     const canvas = chartCanvasOf(chart);
     expect(canvas.painters.map((painter) => painter.visible)).toEqual([true, false]);
+    chart.dispose();
+  });
+
+  it("puts the labels of stresses at one time on separate rows", () => {
+    const record = new TimeRecord(1);
+    record.record(0, [0.1], true);
+    const chart = new TimeChartNode(record, [{ color: "red", label: "A" }], labels, 200, 100);
+    const names = ["+CO", "+Ar", "T↑"];
+    for (const name of names) {
+      record.addMarker(5, name);
+    }
+    record.addMarker(25, "V↓");
+    const tops = new Map<string, number>();
+    const visit = (n: Node): void => {
+      if (n instanceof RichText) {
+        tops.set(n.string, n.top);
+      }
+      n.children.forEach(visit);
+    };
+    visit(chart);
+    expect(new Set(names.map((name) => tops.get(name))).size).toBe(3);
+    // Far enough along the axis to go back to the first row.
+    expect(tops.get("V↓")).toBeCloseTo(tops.get("+CO") ?? Number.NaN, 0);
     chart.dispose();
   });
 

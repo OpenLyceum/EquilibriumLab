@@ -69,6 +69,10 @@ export class VantHoffScreenView extends ScreenView {
   private readonly readouts: MixtureReadoutsNode;
   private readonly updateKReadout: () => void;
   private sinceReadout = 0;
+  private readonly model: VantHoffModel;
+
+  /** Whether the mixture was still settling at the last step. */
+  private wasSettling = false;
 
   public constructor(model: VantHoffModel, providedOptions: VantHoffScreenViewOptions) {
     const options = optionize<VantHoffScreenViewOptions, SelfOptions, ScreenViewOptions>()(
@@ -76,6 +80,7 @@ export class VantHoffScreenView extends ScreenView {
       providedOptions,
     );
     super(options);
+    this.model = model;
 
     const strings = StringManager.getInstance().getVantHoffStrings();
     const common = StringManager.getInstance().getCommonStrings();
@@ -118,7 +123,7 @@ export class VantHoffScreenView extends ScreenView {
       kReadout.string = StringUtils.fillIn(strings.kReadoutPatternStringProperty.value, {
         k: (ready ? symbols.kStringProperty : symbols.qStringProperty).value,
         value: scientificFromLn(
-          mixture.lnStandardQ,
+          ready ? mixture.lnStandardK : mixture.lnStandardQ,
           VANT_HOFF_SCREEN_VIEW_SETTINGS.LN_STANDARD_Q_SCIENTIFIC_FROM_LN_DIGITS,
         ),
       });
@@ -356,6 +361,12 @@ export class VantHoffScreenView extends ScreenView {
   public override step(dt: number): void {
     this.particleBox.step();
     this.readouts.step(dt);
+    // Checked once per step, so a new reaction or Reset All, which start settled, are not announced.
+    const settling = !this.model.atEquilibriumProperty.value;
+    if (this.wasSettling && !settling) {
+      this.addAccessibleResponse(StringManager.getInstance().getVantHoffStrings().readyStringProperty.value);
+    }
+    this.wasSettling = settling;
     this.sinceReadout += dt;
     if (this.sinceReadout >= READOUT_INTERVAL) {
       this.sinceReadout = 0;

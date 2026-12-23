@@ -106,7 +106,8 @@ as equilibrium. If both directions lack a required species, the mixture is stuck
 ## Particle box
 
 Particles replay the gross forward and reverse flows. A reaction gathers nearby reactants
-and places products at their centroid. The display allows up to 400 particles and replays
+and places products at their centroid. The display allows up to 400 particles (a larger
+mixture is shown as a sample in the same proportions) and replays
 up to 12 events per direction per frame, with a separate correction toward the net extent.
 The counts can lag during rapid changes. Events continue in both directions at equilibrium.
 
@@ -127,13 +128,16 @@ Generic problems draw a target Kc from 0.25, 0.5, 2, 4, 10 and 25.
   figures; x follows from it, and K is computed from the resulting equilibrium row.
 
 The change row is right if every coefficient equals ν times one common sign; with the sign flipped,
-the expected x is negated. Nonzero answers allow 2% relative error. A zero answer requires absolute error below 10⁻⁹. The small-x test reports the change of
+the expected x is negated. Answers allow 2% relative error. A mixture that starts at
+equilibrium, with |x| below 0.1% of the largest initial concentration, is drawn again. The small-x test reports the change of
 the most depleted species as a percentage of its initial concentration against the 5 % rule.
 
 ## Le Chatelier stresses
 
-The verdict compares ln Qc and ln Kc before and after the stress. Predict first is initially
-off. Gas volumes span 0.25–2 L. The colour equilibria allow 0.05–0.25 L and generic mixtures
+The verdict compares ln Qc and ln Kc before and after the stress. If the mixture is still shifting
+from an earlier stress, the explanation says whether the new one reinforces, opposes or reverses
+that shift. A prediction is scored against the resulting shift, or against "no shift" when the
+stress changes neither Q nor K. Predict first is initially off. Gas volumes span 0.25–2 L. The colour equilibria allow 0.05–0.25 L and generic mixtures
 0.5–2 L. Adding water increases volume by 15% of its maximum, up to that maximum.
 Each argon addition requests half the current gas amount including inert gas. At fixed
 pressure the available expansion limits the addition.
@@ -154,7 +158,8 @@ same instant; the play/pause selection is preserved.
 
 ## Van 't Hoff
 
-The mixture starts catalysed and at equilibrium. K° is read from the settled mixture once |ln(Q/K)| < 0.002. With measurement error on (the default), each ln K gets
+The mixture starts catalysed and at equilibrium. K can be measured once |ln(Q/K)| < 0.002, and the
+value recorded is the one the mixture settles to. With measurement error on (the default), each ln K gets
 a Gaussian error of standard deviation 0.04 (about 4 % in K). At least two distinct temperatures are needed for ordinary least squares of
 ln K on 1/T:
 

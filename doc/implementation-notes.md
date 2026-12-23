@@ -23,7 +23,8 @@ starting sliders, ICE entries, prediction and measured points respectively.
 - **Keep gross flows.** Net extent alone would freeze the particle events at equilibrium.
   `ParticleSystem` replays both directions and corrects the net count separately when
   events exceed the frame budget. The `bulk` flag suppresses chloride events and its chart
-  trace without removing chloride from mass action.
+  trace without removing chloride from mass action. Events assume the box draws the whole mixture,
+  so past `MAX_PARTICLES` (and once on returning below it) counts are matched to the scaled amounts.
 
 ## Screen transitions and records
 
@@ -45,7 +46,7 @@ starting sliders, ICE entries, prediction and measured points respectively.
   use `INVERSE_TEMPERATURE_SCALE / T` (1000/T), with the factor of 1000 shown in the enthalpy
   formula. ΔH° and ΔS° still come from the original unscaled fit.
 
-  Measurement uses the mixture's `lnStandardQ` plus optional Gaussian scatter. Changing
+  Measurement uses the mixture's `lnStandardK` plus optional Gaussian scatter. Changing
   reaction clears the points and hides the answer. The random generator is seeded on
   construction, so resetting points does not rewind it.
 

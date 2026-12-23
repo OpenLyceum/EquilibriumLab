@@ -5,11 +5,12 @@ import { LE_CHATELIER_MODEL_SETTINGS } from "../../EquilibriumLabConstants.js";
  * The Le Chatelier screen: a mixture that starts at equilibrium, and the stresses a student can
  * apply to it: add or remove a species, compress or expand the gas (or dilute the solution), add
  * argon at fixed volume or at fixed pressure, heat or cool, and add a catalyst. Each stress is
- * marked on the concentration chart, and the model records what it did: whether it moved Q, moved
- * K, or neither, and which way the mixture must now shift.
+ * marked on the concentration chart, and the model records what it did: which way it moved Q or K
+ * (or neither), which way the mixture was already shifting, and which way it must now shift.
  *
  * In "predict first" mode the student must choose a direction before each stress, and the model
- * scores the prediction against the shift that follows.
+ * scores the prediction against the shift that follows, or against "no shift" for a stress that
+ * moves neither Q nor K, even if the mixture is still shifting because of an earlier one.
  */
 
 import { BooleanProperty, Property } from "scenerystack/axon";
@@ -23,20 +24,42 @@ import { ARGON_STEP_FRACTION, DILUTION_STEP_FRACTION, SPECIES_STEP_FRACTION } fr
 
 export type StressKind = "add" | "remove" | "volume" | "inertVolume" | "inertPressure" | "temperature" | "catalyst";
 
+/** A shift a student can predict. */
+export type ShiftPrediction = Exclude<ShiftDirection, "stuck">;
+
+/** Which way a quantity moved: up, down or not at all. */
+type ChangeSign = 1 | -1 | 0;
+
 /** What the last stress did. */
 export type StressResult = {
   readonly kind: StressKind;
-  /** Whether Q (in the Kc form) changed, and whether K changed. */
-  readonly qChanged: boolean;
-  readonly kChanged: boolean;
+  /** Which way the stress moved Q (in the Kc form), and which way it moved K. */
+  readonly qChange: ChangeSign;
+  readonly kChange: ChangeSign;
+  /** Which way the mixture was already shifting when the stress was applied. */
+  readonly previousDirection: ShiftDirection;
   /** Which way the mixture must shift after the stress. */
   readonly direction: ShiftDirection;
+  /** The shift to predict: `direction`, or "none" if the stress moved neither Q nor K. */
+  readonly outcome: ShiftPrediction;
   /** The student's prediction, in predict-first mode. */
-  readonly prediction: ShiftDirection | null;
+  readonly prediction: ShiftPrediction | null;
 };
 
 /** Relative change in ln Q or ln K below which it counts as unchanged. */
 const CHANGE_TOLERANCE: number = LE_CHATELIER_MODEL_SETTINGS.CHANGE_TOLERANCE;
+
+/** Which way a logarithm moved. Either value may be infinite; Q has no value (NaN) if nothing can react. */
+function changeSign(before: number, after: number): ChangeSign {
+  if (before === after || Number.isNaN(before) || Number.isNaN(after)) {
+    return 0;
+  }
+  const withinRounding =
+    Number.isFinite(before) &&
+    Number.isFinite(after) &&
+    Math.abs(after - before) <= CHANGE_TOLERANCE * Math.max(1, Math.abs(before), Math.abs(after));
+  return withinRounding ? 0 : after > before ? 1 : -1;
+}
 
 export class LeChatelierModel implements TModel {
   public readonly reactionIdProperty: Property<ReactionId>;
@@ -46,7 +69,7 @@ export class LeChatelierModel implements TModel {
   public readonly predictFirstProperty = new BooleanProperty(false);
 
   /** The prediction for the next stress (predict-first mode), or null before one is chosen. */
-  public readonly predictionProperty = new Property<ShiftDirection | null>(null);
+  public readonly predictionProperty = new Property<ShiftPrediction | null>(null);
 
   /** What the last stress did, or null since the mixture was (re)started. */
   public readonly lastStressProperty = new Property<StressResult | null>(null);
@@ -104,11 +127,14 @@ export class LeChatelierModel implements TModel {
     this.scene.beginStress();
   }
 
-  /** Ends a stress begun with beginStress(), marking it on the charts. */
-  public endStress(kind: StressKind, label: string): void {
+  /**
+   * Ends a stress begun with beginStress(), marking it on the charts. Returns whether a stress was
+   * recorded.
+   */
+  public endStress(kind: StressKind, label: string): boolean {
     const before = this.before;
     if (!before) {
-      return; // Ignore a late release after Reset All, restart or reaction selection.
+      return false; // Ignore a late release after Reset All, restart or reaction selection.
     }
     this.before = null;
     // A drag that ended where it began is not a stress.
@@ -117,23 +143,31 @@ export class LeChatelierModel implements TModel {
       (kind === "temperature" && before.temperature === this.mixture.temperature)
     ) {
       this.scene.endStress();
-      return;
+      return false;
     }
-    const lnQ = this.mixture.lnQc;
-    const lnK = this.mixture.lnKc;
-    const changed = (a: number, b: number) =>
-      !(a === b || Math.abs(a - b) <= CHANGE_TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b)));
-    const qChanged = changed(before.lnQ, lnQ);
-    const kChanged = changed(before.lnK, lnK);
+    const qChange = changeSign(before.lnQ, this.mixture.lnQc);
+    const kChange = changeSign(before.lnK, this.mixture.lnKc);
+    const previousDirection = shiftDirection(before.lnQ - before.lnK);
+    let direction = shiftDirection(this.mixture.lnQOverK);
+    if (previousDirection === "none" && direction !== "stuck" && qChange !== kChange) {
+      // From equilibrium, however small the change: the sign of the change sets the direction, not
+      // the tolerance the messages use for "at equilibrium".
+      direction = qChange < kChange ? "right" : "left";
+    }
+    // Q gains or loses its value when the mixture starts or stops being able to react.
+    const neutral = qChange === 0 && kChange === 0 && previousDirection !== "stuck";
     this.scene.endStress(label);
     this.lastStressProperty.value = {
       kind,
-      qChanged,
-      kChanged,
-      direction: shiftDirection(this.mixture.lnQOverK),
+      qChange,
+      kChange,
+      previousDirection,
+      direction,
+      outcome: neutral || direction === "stuck" ? "none" : direction,
       prediction: this.predictFirstProperty.value ? this.predictionProperty.value : null,
     };
     this.predictionProperty.value = null;
+    return true;
   }
 
   /** Applies an instantaneous stress. */

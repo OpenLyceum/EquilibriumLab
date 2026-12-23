@@ -153,7 +153,7 @@
     "waiting": "En attente de l'équilibre…",
     "ready": "À l'équilibre : prêt à mesurer.",
     "kReadoutPattern": "{{k}} = {{value}}",
-    "catalystNote": "Un catalyseur est dans le récipient, donc le mélange se stabilise vite après chaque changement de température. K est K<sub>p</sub> (bar) pour les gaz et K<sub>c</sub> (M) pour les solutions.",
+    "catalystNote": "Un catalyseur est dans le récipient, donc le mélange se stabilise plus vite après chaque changement de température (plus lentement à froid). K est K<sub>p</sub> (bar) pour les gaz et K<sub>c</sub> (M) pour les solutions.",
     "lnPlot": {
       "title": "ln K en fonction de 1000/T",
       "xAxis": "1000/T (K<sup>−1</sup>)",
@@ -197,21 +197,32 @@
     "explanations": {
       "qRight": "La contrainte a changé Q mais pas K. Maintenant Q &lt; K, donc le mélange évolue vers les produits jusqu'à ce que Q = K de nouveau.",
       "qLeft": "La contrainte a changé Q mais pas K. Maintenant Q &gt; K, donc le mélange évolue vers les réactifs jusqu'à ce que Q = K de nouveau.",
+      "qFellFurther": "La contrainte a changé Q mais pas K. Q est descendu encore plus au-dessous de K, donc le mélange continue d'évoluer vers les produits.",
+      "qRoseFurther": "La contrainte a changé Q mais pas K. Q s'est élevé encore plus au-dessus de K, donc le mélange continue d'évoluer vers les réactifs.",
+      "qRoseStillRight": "La contrainte a changé Q mais pas K. Q a augmenté, mais reste inférieur à K, donc le mélange continue d'évoluer vers les produits.",
+      "qFellStillLeft": "La contrainte a changé Q mais pas K. Q a diminué, mais reste supérieur à K, donc le mélange continue d'évoluer vers les réactifs.",
       "kRight": "Changer la température a changé K, pas Q. K est devenu supérieur à Q, donc le mélange évolue vers les produits.",
       "kLeft": "Changer la température a changé K, pas Q. K est devenu inférieur à Q, donc le mélange évolue vers les réactifs.",
-      "volumeNoChange": "Q n'a pas changé : la réaction a autant de moles de gaz (ou de soluté) de chaque côté, donc changer le volume modifie également le numérateur et le dénominateur de Q. Aucun déplacement.",
-      "inertVolume": "L'argon à volume fixe augmente la pression totale mais ne change aucune concentration ni pression partielle, donc Q et K restent inchangés. Aucun déplacement.",
-      "catalyst": "Un catalyseur accélère également les réactions directe et inverse. Q et K sont inchangés, donc il n'y a aucun déplacement ; l'équilibre est seulement atteint plus vite.",
-      "noShift": "Q = K toujours : aucun déplacement.",
+      "kRoseFurther": "Changer la température a changé K, pas Q. K s'est élevé encore plus au-dessus de Q, donc le mélange continue d'évoluer vers les produits.",
+      "kFellFurther": "Changer la température a changé K, pas Q. K est descendu encore plus au-dessous de Q, donc le mélange continue d'évoluer vers les réactifs.",
+      "kRoseStillLeft": "Changer la température a changé K, pas Q. K a augmenté, mais Q reste supérieur à K, donc le mélange continue d'évoluer vers les réactifs.",
+      "kFellStillRight": "Changer la température a changé K, pas Q. K a diminué, mais Q reste inférieur à K, donc le mélange continue d'évoluer vers les produits.",
+      "volumeNoChange": "Q n'a pas changé : il y a autant de moles de gaz (ou de soluté) de chaque côté, donc le volume modifie également le numérateur et le dénominateur de Q. Cette contrainte ne cause aucun déplacement.",
+      "inertVolume": "L'argon à volume fixe augmente la pression totale mais ne change aucune concentration ni pression partielle. Q et K restent inchangés, donc cette contrainte ne cause aucun déplacement.",
+      "catalyst": "Un catalyseur accélère également les réactions directe et inverse. Q et K sont inchangés, donc il ne cause aucun déplacement ; l'équilibre est seulement atteint plus vite.",
+      "noChange": "Ni Q ni K n'a changé, donc cela ne cause aucun déplacement.",
+      "noShift": "La contrainte a rapproché Q et K : maintenant Q = K, donc il n'y a aucun déplacement.",
+      "stillRight": "Q reste inférieur à K, donc le mélange continue d'évoluer vers les produits.",
+      "stillLeft": "Q reste supérieur à K, donc le mélange continue d'évoluer vers les réactifs.",
       "kpNote": "(Dans la forme K<sub>p</sub>, Q change aussi un peu, car chauffer à volume fixe augmente chaque pression partielle.)"
     },
     "predictionCorrect": "Votre prédiction : {{prediction}}. Exact !",
     "predictionWrong": "Votre prédiction : {{prediction}}. Le mélange évolue : {{actual}}.",
+    "predictionWrongNoShift": "Votre prédiction : {{prediction}}. Cette contrainte ne cause aucun déplacement.",
     "directionNames": {
       "right": "vers les produits",
       "left": "vers les réactifs",
-      "none": "aucun déplacement",
-      "stuck": "aucune réaction"
+      "none": "aucun déplacement"
     },
     "markers": {
       "addPattern": "+{{formula}}",
@@ -244,10 +255,16 @@
         "controlArea": "La zone de contrôle contient le type de problème, le menu des réactions, Nouveau problème, les commandes de temps et Tout réinitialiser.",
         "interactionHint": "Réglez chaque variation avec son sélecteur, entrez x et appuyez sur Vérifier."
       },
-      "currentDetailsPattern": "{{reaction}}. {{given}} {{task}}",
+      "currentDetailsPattern": "{{reaction}}. {{given}}. Concentrations initiales : {{initial}}. {{task}}",
+      "concentrationPattern": "{{name}} {{value}} M",
+      "newProblemPattern": "Nouveau problème. {{details}}",
+      "initialCellPattern": "Concentration initiale, {{name}} : {{value}} M",
+      "equilibriumCellPattern": "Concentration à l'équilibre en M, {{name}} : {{cell}}",
       "changePickerPattern": "Variation de {{name}}, en multiples de x",
       "xEntry": "Entrer x",
       "kEntry": "Entrer K",
+      "entryPattern": "{{label}} : {{value}}",
+      "notEntered": "pas encore entré",
       "modeRadio": "Type de problème"
     },
     "leChatelier": {
@@ -260,7 +277,9 @@
       "addPattern": "Ajouter {{name}}",
       "removePattern": "Retirer {{name}}",
       "predictionRadio": "Prédiction",
-      "restarted": "Reparti de l'équilibre."
+      "restarted": "Reparti de l'équilibre.",
+      "pistonAtLimit": "Le piston est à sa limite : le volume n'a pas changé.",
+      "temperatureAtLimit": "La température est à sa limite et n'a pas changé."
     },
     "vantHoff": {
       "screenSummary": {
@@ -268,7 +287,8 @@
         "controlArea": "La zone de contrôle contient le menu des réactions, un curseur de température, Mesurer K, Retirer le dernier, Tout effacer, les cases d'erreur de mesure et de révélation, les résultats de l'ajustement, les commandes de temps et Tout réinitialiser.",
         "interactionHint": "Réglez une température, attendez l'équilibre et mesurez K. Recommencez à plusieurs températures et lisez ΔH° dans la pente."
       },
-      "currentDetailsPattern": "{{reaction}} à {{temperature}} K. {{count}} mesures. {{fit}}",
+      "currentDetailsPattern": "{{reaction}} à {{temperature}} K. {{status}} {{count}} mesures. {{fit}}",
+      "readyPattern": "À l'équilibre : prêt à mesurer. {{k}} = {{value}}.",
       "measuredPattern": "ln K mesuré = {{value}} à {{temperature}} K.",
       "fitPattern": "La droite d'ajustement donne ΔH° = {{deltaH}} kJ/mol et ΔS° = {{deltaS}} J/(mol·K)."
     }
